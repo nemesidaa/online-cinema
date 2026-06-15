@@ -54,15 +54,17 @@ type Review struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	UserID    uint      `json:"user_id"`
 	MovieID   uint      `json:"movie_id"`
-	Rating    int       `json:"rating"` // 1-10
-	Comment   string    `json:"comment"`
+	Rating    int       `json:"rating" gorm:"check:rating >= 1 AND rating <= 5"`
+	Comment   string    `json:"desc" gorm:"column:comment"`
 	CreatedAt time.Time `json:"created_at"`
+	User      User      `gorm:"foreignKey:UserID" json:"user,omitempty"`
 }
 
 type Favorite struct {
 	UserID  uint      `gorm:"primaryKey" json:"user_id"`
 	MovieID uint      `gorm:"primaryKey" json:"movie_id"`
 	AddedAt time.Time `json:"added_at"`
+	Movie   Movie     `gorm:"foreignKey:MovieID" json:"movie,omitempty"`
 }
 
 type WatchHistory struct {

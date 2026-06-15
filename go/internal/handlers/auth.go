@@ -26,13 +26,11 @@ func Register(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	// Check if user exists
 	var existing model.User
 	if err := database.DB.Where("email = ?", req.Email).First(&existing).Error; err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "user already exists"})
 		return
 	}
-	// Hash password
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to hash password"})
@@ -69,13 +67,11 @@ func Login(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
 		return
 	}
-	token, err := utils.GenerateToken(user.ID, user.Role)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
+	if err := setAuthCookies(c, user.ID, user.Role); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to set auth cookies"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"token": token,
 		"user": gin.H{
 			"id":    user.ID,
 			"email": user.Email,
@@ -84,12 +80,35 @@ func Login(c *gin.Context) {
 	})
 }
 
+func RefreshAccess(c *gin.Context) {
+	refreshEnc, err := c.Cookie(refreshCookieName)
+	if err != nil || refreshEnc == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
+		return
+	}
+	claims, err := utils.DecryptAndValidateRefresh(refreshEnc)
+	if err != nil {
+		clearAuthCookies(c)
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired refresh token"})
+		return
+	}
+	if err := setAuthCookies(c, claims.UserID, claims.Role); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to refresh access"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "access refreshed"})
+}
+
+func Logout(c *gin.Context) {
+	clearAuthCookies(c)
+	c.JSON(http.StatusOK, gin.H{"message": "logged out"})
+}
+
 func GetProfile(c *gin.Context) {
 	userID := c.GetUint("userID")
 	var user model.User
 	if err := database.DB.First(&user, userID).Error; err != nil {
-		c.JSON(http.
-			StatusNotFound, gin.H{"error": "user not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{

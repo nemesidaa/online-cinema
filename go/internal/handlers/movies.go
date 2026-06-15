@@ -3,20 +3,22 @@ package handlers
 import (
 	database "cinema-back/internal/db"
 	"cinema-back/internal/model"
+	"cinema-back/internal/utils"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
-func GetMovies(c *gin.Context) {
-	search := c.Query("search")
-	genre := c.Query("genre")
-	year := c.Query("year")
+type MovieWithReviewCount struct {
+	model.Movie
+	ReviewCount int64 `json:"review_count" gorm:"->;column:review_count"`
+}
 
-	query := database.DB.Model(&model.Movie{}).Preload("Genres")
+func applyMovieFilters(query *gorm.DB, search, genre, year string) *gorm.DB {
 	if search != "" {
-		query = query.Where("title ILIKE ?", "%"+search+"%")
+		query = query.Where("movies.title ILIKE ?", "%"+search+"%")
 	}
 	if genre != "" {
 		query = query.Joins("JOIN movie_genres ON movie_genres.movie_id = movies.id").
@@ -24,15 +26,43 @@ func GetMovies(c *gin.Context) {
 			Where("genres.name = ?", genre)
 	}
 	if year != "" {
-		query = query.Where("release_year = ?", year)
+		query = query.Where("movies.release_year = ?", year)
+	}
+	return query
+}
+
+func GetMovies(c *gin.Context) {
+	search := c.Query("search")
+	genre := c.Query("genre")
+	year := c.Query("year")
+	page, limit, offset := utils.ParsePagination(c)
+
+	countQuery := applyMovieFilters(database.DB.Model(&model.Movie{}), search, genre, year)
+	var total int64
+	if err := countQuery.Count(&total).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to count movies"})
+		return
 	}
 
-	var movies []model.Movie
-	if err := query.Find(&movies).Error; err != nil {
+	query := applyMovieFilters(
+		database.DB.Model(&model.Movie{}).
+			Select("movies.*, (SELECT COUNT(*) FROM reviews WHERE reviews.movie_id = movies.id) AS review_count").
+			Preload("Genres"),
+		search, genre, year,
+	)
+
+	var movies []MovieWithReviewCount
+	if err := query.Offset(offset).Limit(limit).Find(&movies).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch movies"})
 		return
 	}
-	c.JSON(http.StatusOK, movies)
+
+	c.JSON(http.StatusOK, utils.PaginatedResponse{
+		Items: movies,
+		Total: total,
+		Page:  page,
+		Limit: limit,
+	})
 }
 
 func GetMovieByID(c *gin.Context) {
@@ -74,9 +104,5 @@ func GetFavorites(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch favorites"})
 		return
 	}
-	// movies := make([]model.Movie, len(favorites))
-	// for i, fav := range favorites {
-	// movies[i] = fav.MovieID // TODO
-	// }
 	c.JSON(http.StatusOK, favorites)
 }

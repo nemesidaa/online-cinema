@@ -35,7 +35,7 @@ CREATE TABLE movies (
     release_year INT,
     rating FLOAT DEFAULT 0,
     poster_url TEXT,                        -- ссылка на постер
-    trailer_url TEXT,                       -- YouTube embed ссылка
+    trailer_url TEXT,                       -- прямой MP4/HLS URL (CDN Кинопоиска)
     video_url TEXT NOT NULL,                -- ссылка на видеофайл или HLS плейлист
     created_at TIMESTAMP DEFAULT NOW()
 );
@@ -59,8 +59,8 @@ CREATE TABLE reviews (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     movie_id INT NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
-    rating INT CHECK (rating >= 1 AND rating <= 10),
-    comment TEXT,
+    rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    comment TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     UNIQUE(user_id, movie_id)   -- один пользователь – один отзыв на фильм
 );
@@ -198,7 +198,7 @@ INSERT INTO genres (name) VALUES
 ('Боевик'), ('Комедия'), ('Драма'), ('Фантастика'), ('Ужасы'),
 ('Триллер'), ('Мелодрама'), ('Приключения'), ('Анимация'), ('Документальный');
 
--- Продукты (кино-еда)
+-- Продукты (закуски)
 INSERT INTO products (name, category, price, image_url) VALUES
 ('Попкорн (малый)', 'Попкорн', 150, '🍿'),
 ('Попкорн (большой)', 'Попкорн', 250, '🍿'),
@@ -207,10 +207,11 @@ INSERT INTO products (name, category, price, image_url) VALUES
 ('Кола 0.5л', 'Напитки', 120, '🥤'),
 ('Кола 1л', 'Напитки', 180, '🥤'),
 ('Спрайт 0.5л', 'Напитки', 120, '🥤'),
-('Вода 0.5л', 'Напитки', 80, '💧');
+('Вода 0.5л', 'Напитки', 80, '💧'),
+('Чипсы', 'Снеки', 90, '🥔'),
+('Крендельки', 'Снеки', 110, '🥨');
 
--- Пример добавления администратора (пароль 'admin' в bcrypt, замените на реальный хеш)
-INSERT INTO users (email, password_hash, role) VALUES ('admin@example.com', '11111111', 'admin');
+-- Начальные данные: пользователи, фильмы, отзывы — см. seed_data.sql
 
 -- =====================================================
 -- ДОПОЛНИТЕЛЬНЫЕ СВЯЗИ ДЛЯ ЦЕЛОСТНОСТИ
@@ -231,32 +232,4 @@ LEFT JOIN orders o ON o.id = oi.order_id AND o.status = 'paid'
 GROUP BY m.id
 ORDER BY tickets_sold DESC;
 
--- Фильмы с реальными ссылками на трейлеры и видео
-INSERT INTO movies (title, description, release_year, rating, poster_url, trailer_url, video_url) VALUES
-(
-    'Интерстеллар',
-    'Группа исследователей использует недавно обнаруженный червоточину, чтобы преодолеть ограничения космических путешествий.',
-    2014,
-    8.6,
-    'https://avatars.mds.yandex.net/get-kinopoisk-image/1600647/430042eb-ee69-4818-aed0-a312400a26bf/220x330',
-    'https://www.youtube.com/embed/zSWdZVtXT7E',
-    'https://bitdash-a.akamaihd.net/content/MI201109210084_1/m3u8s/f08e80da-bf1d-4e3d-8899-f0f6155f6efa.m3u8'
-),
-(
-    'Начало',
-    'Вор, крадущий секреты через сны, получает последнее задание - внедрить идею в сознание человека.',
-    2010,
-    8.8,
-    'https://avatars.mds.yandex.net/get-kinopoisk-image/1629390/8ab9a119-dd74-44f0-baec-0629797483d7/220x330',
-    'https://www.youtube.com/embed/YoHD9XEInc0',
-    'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
-),
-(
-    'Матрица',
-    'Программист Томас Андерсон узнает, что мир вокруг него - симуляция, и присоединяется к восстанию.',
-    1999,
-    8.7,
-    'https://avatars.mds.yandex.net/get-kinopoisk-image/4774061/cf1970bc-3f08-4e0e-a095-2fb57c3aa7c6/220x330',
-    'https://www.youtube.com/embed/vKQi3bBA1y8',
-    'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.m3u8'
-);
+-- Фильмы с реальными ссылками на трейлеры и видео — перенесены в seed_data.sql

@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   postgres:
-    image: postgres:16-alpine
+    build: ./db
     container_name: postgres_db
     environment:
       POSTGRES_USER: postgres
@@ -12,7 +12,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d cinema"]
       interval: 5s
@@ -24,11 +23,31 @@ services:
   back:
     build: ./go
     container_name: go_backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: cinema
+      JWT_SECRET: your-very-secret-key
+      PORT: "8080"
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+    networks:
+      - app_net
+    restart: always
+
+  frontend:
+    build: ./nginx
+    container_name: vue_frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - back
     networks:
       - app_net
     restart: always

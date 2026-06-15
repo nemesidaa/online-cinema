@@ -8,26 +8,39 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const accessCookieName = "access_token"
+
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		var tokenString string
+
+		if accessEnc, err := c.Cookie(accessCookieName); err == nil && accessEnc != "" {
+			tokenString = accessEnc
+			claims, err := utils.DecryptAndValidateAccess(accessEnc)
+			if err == nil {
+				c.Set("userID", claims.UserID)
+				c.Set("role", claims.Role)
+				c.Next()
+				return
+			}
+		}
+
 		authHeader := c.GetHeader("Authorization")
-		if authHeader == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing authorization header"})
-			return
+		if authHeader != "" {
+			parts := strings.Split(authHeader, " ")
+			if len(parts) == 2 && parts[0] == "Bearer" {
+				claims, err := utils.ValidateAccessToken(parts[1])
+				if err == nil {
+					c.Set("userID", claims.UserID)
+					c.Set("role", claims.Role)
+					c.Next()
+					return
+				}
+			}
 		}
-		parts := strings.Split(authHeader, " ")
-		if len(parts) != 2 || parts[0] != "Bearer" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid authorization header format"})
-			return
-		}
-		claims, err := utils.ValidateToken(parts[1])
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})
-			return
-		}
-		c.Set("userID", claims.UserID)
-		c.Set("role", claims.Role)
-		c.Next()
+
+		_ = tokenString
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 	}
 }
 

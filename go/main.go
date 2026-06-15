@@ -16,10 +16,10 @@ func main() {
 
 	r := gin.Default()
 
-	// CORS для взаимодействия с PyQt6 клиентом
+	// CORS — credentials требуют явных origins
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"*"},
-		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowOrigins:     []string{"http://localhost:5173", "http://localhost:4173", "https://localhost", "http://localhost"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
 		ExposeHeaders:    []string{"Content-Length"},
 		AllowCredentials: true,
@@ -30,8 +30,11 @@ func main() {
 		// Публичные маршруты
 		api.POST("/register", handlers.Register)
 		api.POST("/login", handlers.Login)
+		api.PATCH("/access", handlers.RefreshAccess)
+		api.POST("/logout", handlers.Logout)
 		api.GET("/movies", handlers.GetMovies)
 		api.GET("/movies/:id", handlers.GetMovieByID)
+		api.GET("/movies/:id/reviews", handlers.GetMovieReviews)
 		api.GET("/products", handlers.GetProducts)
 
 		// Защищённые маршруты
@@ -41,6 +44,7 @@ func main() {
 			auth.GET("/profile", handlers.GetProfile)
 			auth.POST("/favorites/:id", handlers.AddToFavorites)
 			auth.GET("/favorites", handlers.GetFavorites)
+			auth.POST("/movies/:id/reviews", handlers.CreateOrUpdateReview)
 
 			auth.POST("/cart", handlers.AddToCart)
 			auth.GET("/cart", handlers.GetCart)
