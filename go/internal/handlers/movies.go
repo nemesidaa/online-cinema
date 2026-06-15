@@ -45,9 +45,9 @@ func GetMovies(c *gin.Context) {
 	}
 
 	query := applyMovieFilters(
-		database.DB.Model(&model.Movie{}).
+		database.DB.
 			Select("movies.*, (SELECT COUNT(*) FROM reviews WHERE reviews.movie_id = movies.id) AS review_count").
-			Preload("Genres"),
+			Table("movies"),
 		search, genre, year,
 	)
 
@@ -55,6 +55,25 @@ func GetMovies(c *gin.Context) {
 	if err := query.Offset(offset).Limit(limit).Find(&movies).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch movies"})
 		return
+	}
+
+	if len(movies) > 0 {
+		var movieIDs []uint
+		for _, m := range movies {
+			movieIDs = append(movieIDs, m.ID)
+		}
+
+		var fullMovies []model.Movie
+		database.DB.Where("id IN ?", movieIDs).Preload("Genres").Find(&fullMovies)
+
+		genreMap := make(map[uint][]model.Genre)
+		for _, fm := range fullMovies {
+			genreMap[fm.ID] = fm.Genres
+		}
+
+		for i := range movies {
+			movies[i].Movie.Genres = genreMap[movies[i].ID]
+		}
 	}
 
 	c.JSON(http.StatusOK, utils.PaginatedResponse{

@@ -72,7 +72,7 @@ function onAuthClose() {
 
     <header class="app-header" :class="{ visible: headerVisible }">
       <h1 class="logo" @click="router.push('/')">
-        <span class="logo-accent">NEME</span>SIDA
+        <span class="logo-accent">КРУТОЙ</span> КИНОТЕАТР
       </h1>
       <nav class="header-nav">
         <button

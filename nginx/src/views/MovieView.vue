@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { api } from '@/api'
 import { useAppStore } from '@/stores/app'
 import Pagination from '@/components/Pagination.vue'
+import fallbackImg from '@/assets/error.png'
+
 
 const props = defineProps({
   id: { type: [String, Number], required: true },
@@ -164,6 +166,7 @@ watch(() => props.id, () => {
   reviewsPage.value = 1
   loadAll()
 })
+
 </script>
 
 <template>
@@ -179,12 +182,10 @@ watch(() => props.id, () => {
       <div v-if="message" class="alert alert-info">{{ message }}</div>
 
       <img
-        v-if="movie.poster_url"
-        :src="movie.poster_url"
+        :src="movie.poster_url || fallbackImg"
         :alt="movie.title"
         class="movie-poster large"
       />
-      <div v-else class="movie-poster large empty-state">Нет постера</div>
 
       <p style="margin: 16px 0">{{ movie.description || 'Описание отсутствует' }}</p>
       <p>

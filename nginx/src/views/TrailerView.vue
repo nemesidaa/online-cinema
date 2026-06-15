@@ -32,16 +32,6 @@ function goBack() {
       :title="movieTitle"
     />
     <div v-else class="empty-state">Трейлер не доступен</div>
-
-    <div class="format-hint card">
-      <h4>Формат ссылок на трейлеры (Кинопоиск / CDN)</h4>
-      <p>Поле <code>trailer_url</code> в БД должно содержать <strong>прямую ссылку на видео</strong>, не embed-страницу YouTube.</p>
-      <ul>
-        <li><code>MP4</code> — <code>https://kp.cdn.yandex.net/.../trailer.mp4</code></li>
-        <li><code>HLS</code> — <code>https://kp.cdn.yandex.net/.../manifest.m3u8</code></li>
-      </ul>
-      <p>Постеры: <code>https://avatars.mds.yandex.net/get-kinopoisk-image/.../220x330</code></p>
-    </div>
   </div>
 </template>
 

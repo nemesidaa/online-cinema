@@ -29,6 +29,10 @@ async function loadProfile() {
     favorites.value = favs.map((f) => ({
       id: f.movie?.id || f.movie_id,
       title: f.movie?.title || 'Без названия',
+      poster_url: f.movie?.poster_url || '',
+      release_year: f.movie?.release_year || null,
+      rating: f.movie?.rating || 0,
+      genres: f.movie?.genres || [],
     }))
   } catch (e) {
     error.value = e.message || 'Не удалось загрузить профиль'
@@ -42,9 +46,18 @@ function onAuthSuccess() {
   loadProfile()
 }
 
+function openMovie(id) {
+  router.push({ name: 'movie', params: { id } })
+}
+
 async function logout() {
   await store.logout()
   router.push('/')
+}
+
+function formatRating(value) {
+  const num = Number(value)
+  return Number.isFinite(num) ? num.toFixed(1) : '0.0'
 }
 
 onMounted(loadProfile)
@@ -66,13 +79,39 @@ onMounted(loadProfile)
       </div>
 
       <h3 style="margin-bottom: 12px">Избранное:</h3>
-      <ul v-if="favorites.length" class="cart-list">
-        <li v-for="fav in favorites" :key="fav.id">
-          <router-link :to="{ name: 'movie', params: { id: fav.id } }">
-            {{ fav.title }}
-          </router-link>
-        </li>
-      </ul>
+      
+      <div v-if="favorites.length" class="movies-grid">
+        <div
+          v-for="movie in favorites"
+          :key="movie.id"
+          class="movie-item"
+          @click="openMovie(movie.id)"
+        >
+          <img
+            v-if="movie.poster_url"
+            :src="movie.poster_url"
+            :alt="movie.title"
+            class="movie-poster"
+          />
+          <div v-else class="movie-poster empty-state">нет фото</div>
+          <div class="movie-info">
+            <h3>{{ movie.title || 'Без названия' }}</h3>
+            <p>Год: {{ movie.release_year || '—' }}</p>
+            <p class="movie-rating">
+              ⭐️ {{ formatRating(movie.rating) }}
+            </p>
+            <div v-if="movie.genres?.length" class="movie-genres">
+              <span 
+                v-for="genre in movie.genres" 
+                :key="genre.id" 
+                class="genre-tag"
+              >
+                {{ genre.name }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
       <div v-else class="empty-state">Избранное пусто</div>
 
       <div class="nav-bar">
@@ -82,3 +121,76 @@ onMounted(loadProfile)
     </template>
   </div>
 </template>
+
+<style scoped>
+.movies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.movie-item {
+  background: #1a1a1a;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.movie-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(255, 77, 77, 0.15);
+}
+
+.movie-poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a2a2a;
+  color: #808080;
+  font-size: 14px;
+}
+
+.movie-info {
+  padding: 12px;
+}
+
+.movie-info h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.movie-info p {
+  margin: 2px 0;
+  font-size: 14px;
+  color: #aaa;
+}
+
+.movie-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.movie-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.genre-tag {
+  padding: 2px 8px;
+  background: #333;
+  border-radius: 12px;
+  font-size: 12px;
+  color: #ccc;
+}
+</style>

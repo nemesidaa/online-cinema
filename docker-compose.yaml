@@ -44,8 +44,8 @@ services:
     build: ./nginx
     container_name: vue_frontend
     ports:
-      - "80:80"
-      - "443:443"
+      - "5173:80"
+      - "6173:443"
     depends_on:
       - back
     networks:

@@ -55,8 +55,8 @@ export const api = {
     return request('/logout', { method: 'POST' })
   },
 
-  getMovies({ search = '', page = 1, limit = 10 } = {}) {
-    return request(`/movies${buildQuery({ search, page, limit })}`)
+  getMovies({ search = '', page = 1, limit = 10, genre = '', year = '' } = {}) {
+    return request(`/movies${buildQuery({ search, page, limit, genre, year })}`)
   },
 
   getMovie(id) {
